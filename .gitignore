@@ -30,3 +30,8 @@ GitHub发布准备-方案-*.md
 .DS_Store
 Thumbs.db
 *.swp
+
+# internal working documents (local only)
+方案-*.md
+盘点报告-*.md
+发布准备-*.md
