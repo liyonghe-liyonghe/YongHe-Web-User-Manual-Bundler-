@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  rust:
+    name: Rust 构建与测试
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Rust 稳定版
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: 缓存 Cargo 依赖
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: WebView2 运行时（Tauri v2 桌面依赖）
+        run: echo "windows-latest 预装 WebView2 Runtime；若缺失请安装 Microsoft Edge WebView2 Runtime。"
+
+      - name: 检查
+        working-directory: src-tauri
+        run: cargo check --all-targets
+
+      - name: 测试
+        working-directory: src-tauri
+        run: cargo test
+
+      - name: 发布构建
+        working-directory: src-tauri
+        run: cargo build --release

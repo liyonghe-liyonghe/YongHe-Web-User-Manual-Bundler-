@@ -1,0 +1,32 @@
+# 构建产物
+/src-tauri/target/
+
+# 测试输出与素材
+/_test_out/
+/_tools/gen_result.json
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 根层发布物（仅 Release 托管，不入库）
+/泳和-网页用户手册合成器-*.exe
+
+# 装配脚本输出族（二次运行自清理）
+/release-src-*/
+/release-assets-*/
+
+# 发布顺序账（过程件）
+GITHUBREL-SEQ-*.jsonl
+
+# 盘点/方案/发布准备过程证据件（非产品随库物）
+盘点报告-*.md
+发布准备-*.md
+发布准备*.md
+发布准备-*.png
+GitHub发布准备-方案-*.md
+
+# 编辑器/系统
+.DS_Store
+Thumbs.db
+*.swp
