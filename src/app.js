@@ -1248,8 +1248,11 @@ function setupHelpModal() {
       if (!tauriAvailable || !__TAURI__.core || typeof __TAURI__.core.invoke !== 'function') return;
       e.preventDefault();
       try {
-        const result = await invoke('open_url', { url: link.href });
-        if (result === null) window.open(link.href, '_blank', 'noopener');
+        // open_url 成功即由系统默认浏览器接管（Rust Ok(()) 序列化为 null，
+        // 不能以 result===null 判降级——且顶层 open(options) 封装覆盖了
+        // window.open，调它会把 URL 串误传 dialog.open 报 invalid args）。
+        // 浏览器降级态已在上方 !tauriAvailable 处 return，此处零降级分支。
+        await invoke('open_url', { url: link.href });
       } catch (err) {
         const msg = err && err.message ? err.message : String(err);
         LogPanel.add('ERROR', '帮助', t('toast.openOutputFail', { err: msg }));
