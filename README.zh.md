@@ -1,8 +1,10 @@
 # 泳和-网页/用户手册合成器
 
+[English](README.md) | [中文](README.zh.md)
+
 把 网页，图片，文档 等23种格式文件合成为一本 结构化分层导航HTML 手册。
 图片、样式、脚本等资源全部内嵌，手机PC都可依靠浏览器，完全离线阅读。
-支持13 种界面语言，暂时支持Windows系统，Linux规划中，基于 Tauri v2 + Rust 构建，MIT 许可
+支持13 种界面语言，支持 Windows 与 Linux 系统，基于 Tauri v2 + Rust 构建，MIT 许可
 
 ![程序主页.jpg](README-resource/程序主页.jpg)
 
@@ -12,9 +14,9 @@
 
 
 
-- 版本：`0.8.8`
+- 版本：`0.9.0`
 - 许可：MIT（见 `LICENSE`）
-- 首个公开标签：`v0.8.8`
+- 首个公开标签：`v0.9.0`
 - 仓库地址：https://github.com/liyonghe-liyonghe/YongHe-Web-User-Manual-Bundler-
 
 ## 特性
@@ -33,7 +35,9 @@
 
 ## 运行
 
-方式一：下载 Release 附件中的可执行文件，直接运行（绿色版，无需安装）。
+方式一（Windows）：下载 Release 附件中的可执行文件，直接运行（绿色版，无需安装）。
+
+方式一（Linux）：下载 Release 附件中的 AppImage，赋予可执行权限后直接运行（`chmod +x YongHe-Web-User-Manual-Bundler-v0.9.0-linux-x86_64.AppImage`）；发行版缺 FUSE 时安装 `libfuse2`，或以 `APPIMAGE_EXTRACT_AND_RUN=1` 运行。另提供 deb 安装包供 Debian 系发行版使用（`sudo apt install ./YongHe-Web-User-Manual-Bundler-v0.9.0-amd64.deb`）。
 
 方式二：从源码构建后运行（见下节）。
 

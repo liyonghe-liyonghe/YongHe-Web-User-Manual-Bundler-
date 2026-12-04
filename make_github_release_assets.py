@@ -7,8 +7,10 @@
     release-assets-<ts>，二者共用同一运行时间戳字符串（B2/B3/B5）；
   - 运行 rc=0，末行打印 GITHUB-ASSETS: OK（G4）；
   - 二次运行先清理旧族再重建，件数一致、不累积（B15/G15）；
-  - 成品目录含四要素完整性清单（文件名/字节数/SHA-256/手册名），
+  - 成品目录含四要素完整性清单（文件名/字节数/SHA-256/计数），
     哈希按 sha256 现算、与原件同算法同值（B13/G13）；
+  - Linux 产物纳入清单（U9）：读 manifest release_assets_linux，按资产名
+    逐字对账从 Linux资源文件夹/打包产物 取件，缺席或漂移即拦（XS-8）；
   - 随库白名单与四类排除清单一律读自同目录 github_release_manifest.json，
     本脚本不内嵌任何随库判据，确保白名单单一事实源（B8/B9）。
 
@@ -94,9 +96,26 @@ def build_assets_tree(mf, asset_root):
     copied = asset_root / mf["release_exe"]
     shutil.copy2(exe, copied)
     rows = [
-        ("文件名", "字节数", "SHA-256", "手册名"),
+        ("文件名", "字节数", "SHA-256", "说明"),
         (mf["release_exe"], str(exe.stat().st_size), sha256_file(copied), mf["manual_name"]),
     ]
+    # Linux 产物纳入四要素完整性清单（U9-3·清单真源＝manifest release_assets_linux）
+    linux = mf.get("release_assets_linux") or {}
+    linux_count = 0
+    for item in linux.get("assets", []):
+        name = item["name"]
+        src = ROOT / linux["source_dir"] / name
+        if not src.is_file():
+            raise FileNotFoundError(
+                "Linux 产物缺席或资产名漂移（缺席/漂移即拦·XS-8）：" + str(src)
+            )
+        dst = asset_root / name
+        shutil.copy2(src, dst)
+        rows.append(
+            (name, str(src.stat().st_size), sha256_file(dst), item.get("desc", item.get("kind", "")))
+        )
+        linux_count += 1
+    total = len(rows) - 1
     lines = [
         "# 发布资产完整性清单",
         "",
@@ -104,14 +123,15 @@ def build_assets_tree(mf, asset_root):
         "- 公开标签：" + mf["release_tag"],
         "- 现算时刻：" + datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "- 哈希算法：SHA-256（与原件同算法同值，逐块现算）",
+        "- 资产计数：" + str(total) + "（Windows 1＋Linux " + str(linux_count) + "）",
         "",
-        "| 文件名 | 字节数 | SHA-256 | 手册名 |",
+        "| 文件名 | 字节数 | SHA-256 | 说明 |",
         "|---|---|---|---|",
     ]
     for r in rows[1:]:
         lines.append("| " + " | ".join(r) + " |")
-    (asset_root / "完整性清单.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return 2, sha256_file(copied)
+    (asset_root / "Integrity-List-完整性清单.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return total, sha256_file(copied)
 
 
 def main():

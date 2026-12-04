@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["appimage", "deb"],
+    "resources": ["resources/libpdfium.so", "resources/pdfium-LICENSE.txt"]
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "泳和-网页/用户手册合成器 v0.9.0",
+        "width": 1100,
+        "height": 760,
+        "minWidth": 800,
+        "minHeight": 560,
+        "resizable": true,
+        "fullscreen": false,
+        "decorations": true,
+        "dragDropEnabled": true
+      }
+    ]
+  }
+}

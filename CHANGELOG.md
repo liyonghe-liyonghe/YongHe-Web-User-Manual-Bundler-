@@ -2,6 +2,17 @@
 
 本项目版本由 `package.json`、`src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json` 三处同步维护；首个公开标签为 v0.8.8。
 
+## v0.9.0
+
+- Linux 同源跨系统适配落地：同一源码树构建出 Windows 与 Linux 两个桌面程序，版本号恒等、行为等价；本节条目为各实施单元落地面凝练。
+- 仓库行尾策略基线：新增 `.gitattributes` 显式声明——源码文本族 LF 归一，二进制族与 Windows 批处理族分别标注。
+- pdfium 动态库定位跨系统适配：库文件名按目标平台解析（Windows `pdfium.dll`／Linux `libpdfium.so`），候选目录链增补 Linux 打包落位，用户可见提示语随平台命名；库缺失时文本提取降级路径保持不变。
+- 打包配置分平台：新增 `src-tauri/tauri.linux.conf.json` 平台合并件，Linux 侧打包目标＝AppImage 与 deb、随包资源＝libpdfium.so 与许可文本；Windows 主配置现值保持不变。
+- Linux 系统依赖声明与自举入口：新增 `docs/linux系统依赖与目标槽声明.md` 三类逐项依赖表；新增 `scripts/bootstrap-win.ps1` 与 `scripts/bootstrap-linux.sh` 双形态自举入口（依赖探测→缺失自动安装→全量自检→GATE-BOOTSTRAP 判据串）。
+- CI 双平台矩阵：追加 rust-linux job（check→test→build，末步输出 GATE-CI-LINUX 判据）与 package-linux 打包步（workflow_dispatch 触发，产出 AppImage 与 deb 构件上传 artifact）。
+- Linux 拖放导入适配：平台合并件 Linux 侧启用窗口拖放接管（抑制 WebKitGTK 内核默认「拖入即导航」行为），新增 `import_dropped_paths` 命令将拖入文件/目录复制到导入目录后走常规扫描流程；Windows 侧拖放链保持不变（`tauri.conf.json` 主配置零改动）。
+- README 多语言切换机制：README 双件归一为 `README.md` / `README.zh.md`（ISO 639-1 码），顶部增纯 Markdown 相对链接切换行 `[English](README.md) | [中文](README.zh.md)`，双件同形保证双向可达；随库白名单同步；判据 `README-LANG-GATE`。
+
 ## v0.8.8
 
 - 帮助窗口新增「更新历史」区块与「仓库地址」区块：13 语言包与中文基准包同步新增对应键值，更新历史条目随版本节增补。

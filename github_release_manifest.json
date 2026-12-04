@@ -2,8 +2,16 @@
   "schema": "github_release_manifest/1",
   "manual_name": "泳和-网页/用户手册合成器",
   "asof": "2026-11-21",
-  "release_exe": "泳和-网页用户手册合成器-v0.8.8.exe",
-  "release_tag": "v0.8.8",
+  "release_exe": "YongHe-Web-User-Manual-Bundler-v0.9.0-win-泳和-网页用户手册合成器.exe",
+  "release_tag": "v0.9.0",
+  "release_assets_linux": {
+    "source_dir": "Linux资源文件夹/打包产物",
+    "source_note": "主源＝U6 CI 打包步 workflow artifact·兜底＝WSL 2 本地 cargo tauri build（构建记录在案）·装配按资产名逐字对账不区分来源形态（U9-2）",
+    "assets": [
+      {"name": "YongHe-Web-User-Manual-Bundler-v0.9.0-linux-x86_64-泳和-网页用户手册合成器.AppImage", "kind": "AppImage", "desc": "Linux x86_64 AppImage（chmod +x 后直接运行·缺 FUSE 时见 README Running 提示）"},
+      {"name": "YongHe-Web-User-Manual-Bundler-v0.9.0-amd64-泳和-网页用户手册合成器.deb", "kind": "deb", "desc": "Linux amd64 deb 安装包"}
+    ]
+  },
   "whitelist": [
     {"path": "src", "type": "dir", "criterion": "运行面", "ref": "src-tauri/tauri.conf.json:7 frontendDist=../src"},
     {"path": "src/index.html", "type": "file", "criterion": "运行面", "ref": "src/index.html:6 app.title"},
@@ -26,11 +34,13 @@
     {"path": "_tools/gen_encoding_matrix.py", "type": "file", "criterion": "开发辅助", "ref": "测试素材生成脚本（已参数化）"},
     {"path": "package.json", "type": "file", "criterion": "构建链", "ref": "npm 脚本入口"},
     {"path": "README.md", "type": "file", "criterion": "发布说明", "ref": "用途/构建/运行/许可"},
-    {"path": "README cn.md", "type": "file", "criterion": "发布说明", "ref": "中文发布说明·与 README.md 镜像"},
+    {"path": "README.zh.md", "type": "file", "criterion": "发布说明", "ref": "中文发布说明·与 README.md 镜像·顶部语言切换行双向可达"},
+    {"path": "README-resource", "type": "dir", "criterion": "发布说明配图", "ref": "README.md 与 README.zh.md 相对路径引用的 6 张界面截图（相对路径引用零断链）"},
     {"path": "LICENSE", "type": "file", "criterion": "合规", "ref": "MIT 许可全文"},
     {"path": "licenses", "type": "dir", "criterion": "合规", "ref": "第三方许可全文归档·LICENSE 第三方小节引用"},
     {"path": "CHANGELOG.md", "type": "file", "criterion": "发布说明", "ref": "版本演进可读"},
     {"path": ".github", "type": "dir", "criterion": "构建链", "ref": ".github/workflows/ci.yml"},
+    {"path": "scripts", "type": "dir", "criterion": "构建链", "ref": "U5 双形态自举入口 bootstrap-win.ps1／bootstrap-linux.sh"},
     {"path": "docs", "type": "dir", "criterion": "发布说明", "ref": "docs/用户手册.md"},
     {"path": "make_github_release_assets.py", "type": "file", "criterion": "发布工具", "ref": "本装配脚本"},
     {"path": "github_release_manifest.json", "type": "file", "criterion": "发布工具", "ref": "本清单（单一事实源）"}
@@ -39,7 +49,8 @@
     {"path": "__pycache__", "type": "dir", "reason": "Python 缓存"},
     {"path": "_test_out", "type": "dir", "reason": "测试输出（169 文件，含 test 产物）"},
     {"path": "src-tauri/target", "type": "dir", "reason": "Rust 构建产物"},
-    {"path": "泳和-网页用户手册合成器-v0.8.8.exe", "type": "file", "reason": "根层 exe 仅 Release 托管（已裁定事项4）"}
+    {"path": "YongHe-Web-User-Manual-Bundler-v0.9.0-win-泳和-网页用户手册合成器.exe", "type": "file", "reason": "根层 exe 仅 Release 托管（已裁定事项4·双语命名 2026-12-04）"},
+    {"path": "docs/环境目标槽-真值.json", "type": "file", "reason": "XS-6 目标槽真值件·本机现值不入库部署排除（U5）"}
   ],
   "test_coupled_excludes": [
     {"assertion_file": "src-tauri/examples/audit_bundle.rs", "excluded_ledger": "_test_out/pages", "note": "原依赖本机测试账，已参数化为 MB_AUDIT_INPUT_DIR"},
@@ -60,6 +71,7 @@
     "*.pyc",
     "/release-src-*/",
     "/release-assets-*/",
-    "泳和-网页用户手册合成器-*.exe"
+    "泳和-网页用户手册合成器-*.exe",
+    "docs/环境目标槽-真值.json"
   ]
 }

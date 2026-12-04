@@ -1,0 +1,24 @@
+{
+  "_banner": "待复核",
+  "_banner_note": "环境目标槽种子件（XS-6 落位三步第二拍）：字段骨架承载，人工现采复核后撤横幅并把现值迁入真值件（真值件不入仓库真源）；A 机现值零回写仓库真源",
+  "_schema": "yonghe-env-target-slot-seed/1",
+  "_carrier_unit": "方案-泳和网页用户手册合成器-Linux同源跨系统适配-v1-20261203-1813 §U5-3",
+  "toolchain": {
+    "rust_cargo": "",
+    "rustc": "",
+    "rustup_home": "",
+    "cargo_home": "",
+    "tauri_cli": ""
+  },
+  "lib_search_paths": {
+    "pdfium": "",
+    "webkit2gtk_4_1": "",
+    "gtk3": ""
+  },
+  "distro": {
+    "id": "",
+    "version_id": "",
+    "wsl": "",
+    "kernel": ""
+  }
+}

@@ -16,6 +16,7 @@ fn main() {
             commands::open_output_folder,
             commands::open_url,
             commands::import_dropped_files,
+            commands::import_dropped_paths,
             commands::repair_missing_resources,
             commands::auto_repair_missing_resources,
         ])

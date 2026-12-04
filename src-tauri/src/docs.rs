@@ -8,7 +8,7 @@
 //! - odp：按 frame y 坐标排序、**内嵌图片**、表格、样式
 //! - rtf：加粗/斜体/下划线/字号、段落对齐、**\pict 图片**（png/jpeg 十六进制或二进制数据）
 //! - pdf：**pdfium 逐页渲染为高清 PNG**（完整还原排版与图片，中文完美）；
-//!        pdfium.dll 缺失时自动降级为 pdf-extract 文本提取
+//!        pdfium 动态库（windows＝pdfium.dll／linux＝libpdfium.so）缺失时自动降级为 pdf-extract 文本提取
 //! - doc/wps/ppt 旧二进制格式无公开完整规范，保持启发式文本提取（页内附提示）
 //! - txt/md：纯文本 / Markdown（pulldown-cmark，图片由打包器内嵌）
 //!
@@ -424,12 +424,14 @@ fn pdf_body(bytes: &[u8]) -> Result<String, AppError> {
     let text = pdf_extract::extract_text_from_mem(bytes)
         .map_err(|e| AppError::BundleError(format!("PDF 解析失败: {}", e)))?;
     if text.trim().is_empty() {
-        return Err(AppError::BundleError(
-            "PDF 中未提取到文本（可能为扫描件/纯图片 PDF，且未找到 pdfium.dll）".into(),
-        ));
+        return Err(AppError::BundleError(format!(
+            "PDF 中未提取到文本（可能为扫描件/纯图片 PDF，且未找到 {}）",
+            pdfium_lib_name()
+        )));
     }
     Ok(format!(
-        "<p class=\"doc-note\">⚠ 未找到 pdfium.dll，已降级为文本提取，排版与图片不保留。</p><pre class=\"doc-plain\">{}</pre>",
+        "<p class=\"doc-note\">⚠ 未找到 {}，已降级为文本提取，排版与图片不保留。</p><pre class=\"doc-plain\">{}</pre>",
+        pdfium_lib_name(),
         escape_html(text.trim())
     ))
 }
@@ -437,8 +439,9 @@ fn pdf_body(bytes: &[u8]) -> Result<String, AppError> {
 /// pdfium 逐页渲染为 PNG 图片
 fn pdfium_render_pages(bytes: &[u8]) -> Result<String, AppError> {
     use pdfium_render::prelude::*;
-    let dll = locate_pdfium_dll()
-        .ok_or_else(|| AppError::BundleError("未找到 pdfium.dll".into()))?;
+    let dll = locate_pdfium_dll().ok_or_else(|| {
+        AppError::BundleError(format!("未找到 {}", pdfium_lib_name()))
+    })?;
     let bindings = Pdfium::bind_to_library(&dll)
         .map_err(|e| AppError::BundleError(format!("加载 pdfium 失败: {}", e)))?;
     let pdfium = Pdfium::new(bindings);
@@ -466,22 +469,51 @@ fn pdfium_render_pages(bytes: &[u8]) -> Result<String, AppError> {
     Ok(out)
 }
 
-/// pdfium.dll 查找顺序：exe 同级 resources/ → exe 同级 → cwd/resources/ → CARGO_MANIFEST_DIR/resources/
+/// pdfium 动态库文件名按 target_os 解析：windows→pdfium.dll；linux→libpdfium.so
+fn pdfium_lib_name() -> &'static str {
+    if cfg!(target_os = "windows") {
+        "pdfium.dll"
+    } else {
+        // linux（其余非 windows 平台未承载·后续按需扩展）
+        "libpdfium.so"
+    }
+}
+
+/// pdfium 动态库查找顺序：
+/// Windows 四候选（既有保持）：exe 同级 resources/ → exe 同级 → cwd/resources/ → CARGO_MANIFEST_DIR/resources/
+/// Linux 增补打包落位（目录常量值执行态实测翻转登记·零凭空补值）：
+///   exe 上级 lib/<可执行件名>/（deb 安装态＝/usr/lib/<主二进制名>/；AppImage 挂载内＝<挂载点>/usr/lib/<主二进制名>/）
+///   → exe 上级 lib/<架构>-linux-gnu/ → /usr/lib/ → /usr/local/lib/ → 既有四候选
 fn locate_pdfium_dll() -> Option<std::path::PathBuf> {
+    let lib = pdfium_lib_name();
     let mut cands: Vec<std::path::PathBuf> = vec![];
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            cands.push(dir.join("resources").join("pdfium.dll"));
-            cands.push(dir.join("pdfium.dll"));
+            cands.push(dir.join("resources").join(lib));
+            cands.push(dir.join(lib));
+            #[cfg(target_os = "linux")]
+            if let (Some(bin_name), Some(base)) = (exe.file_name(), dir.parent()) {
+                cands.push(base.join("lib").join(bin_name).join(lib));
+                cands.push(
+                    base.join("lib")
+                        .join(format!("{}-linux-gnu", std::env::consts::ARCH))
+                        .join(lib),
+                );
+            }
         }
     }
     if let Ok(cwd) = std::env::current_dir() {
-        cands.push(cwd.join("resources").join("pdfium.dll"));
+        cands.push(cwd.join("resources").join(lib));
+    }
+    #[cfg(target_os = "linux")]
+    {
+        cands.push(std::path::PathBuf::from("/usr/lib").join(lib));
+        cands.push(std::path::PathBuf::from("/usr/local/lib").join(lib));
     }
     cands.push(
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("resources")
-            .join("pdfium.dll"),
+            .join(lib),
     );
     cands.into_iter().find(|p| p.exists())
 }

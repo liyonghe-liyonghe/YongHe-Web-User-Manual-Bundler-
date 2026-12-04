@@ -1,0 +1,36 @@
+# 泳和-网页用户手册合成器 · 仓库文本形态基线（U2·XS-7）
+# 依据：方案-泳和网页用户手册合成器-Linux同源跨系统适配-v1-20261203-1813 §U2
+# 口径：Windows 与 Linux 双侧同源共享行尾策略——源码文本族显式 eol=lf；二进制族显式豁免零转换。
+
+# ---- 源码文本族：显式 eol=lf ----
+*.rs    text eol=lf
+*.js    text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+*.yml   text eol=lf
+*.toml  text eol=lf
+*.html  text eol=lf
+*.css   text eol=lf
+*.py    text eol=lf
+*.txt   text eol=lf
+*.sh    text eol=lf
+*.ps1   text eol=lf
+
+# ---- 无扩展名文本件 ----
+LICENSE       text eol=lf
+.gitattributes text eol=lf
+.gitignore     text eol=lf
+
+# ---- 锁文件（TOML 形态文本件·执行态现查在库补登） ----
+*.lock text eol=lf
+
+# ---- 二进制族：显式豁免（零 eol 转换·执行态现查 jpg 在库 5 件补登） ----
+*.png  binary
+*.jpg  binary
+*.ico  binary
+*.icns binary
+*.dll  binary
+*.so   binary
+*.exe  binary
+
+# ---- Windows 批处理族：仓库现无在库件·未登记；引入时按 crlf 显式登记 ----

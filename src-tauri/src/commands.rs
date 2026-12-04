@@ -350,6 +350,104 @@ pub fn import_dropped_files<R: tauri::Runtime>(app: AppHandle<R>, files: Vec<Dro
     })
 }
 
+/// Linux（WebKitGTK）侧拖入导入：平台合并件 dragDropEnabled: true → tauri/wry 接管 GTK 拖放
+/// （抑制内核默认「拖入即导航」行为），前端经 tauri://drag-drop 事件拿到绝对路径列表后
+/// 调用本命令落盘，再走常规目录扫描流程。与 import_dropped_files 同语义：全量落盘
+/// （页面 + 页面引用的图片/CSS/JS 等资源），保证页面外链资源内嵌不缺失。
+#[tauri::command]
+pub fn import_dropped_paths<R: tauri::Runtime>(app: AppHandle<R>, paths: Vec<String>) -> Result<ImportResult, AppError> {
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let root = std::env::temp_dir()
+        .join("manualbundler_import")
+        .join(format!("import_paths_{}", ts));
+    emit_log(&app, "INFO", "拖入导入", format!("接收拖入路径 {} 个", paths.len()));
+    let (saved, skipped) = import_dropped_paths_impl(&root, &paths)?;
+    let has_page = saved.iter().any(|p| {
+        p.rsplit('.').next().map(|e| bundler::is_page_ext(e)).unwrap_or(false)
+    });
+    if !has_page {
+        return Err(AppError::ScanError(
+            "拖入内容中没有可导入的页面文件（支持 .html/.htm/.mht/.mhtml、常见图片及文档格式）".into(),
+        ));
+    }
+    emit_log(&app, "INFO", "拖入导入", format!("落盘完成: {} 个文件 → {}", saved.len(), root.to_string_lossy()));
+    Ok(ImportResult {
+        dir: root.to_string_lossy().into_owned(),
+        saved,
+        skipped,
+    })
+}
+
+/// 拖入路径落盘核心逻辑：文件按文件名（目录拖入时按相对结构）复制到导入目录；
+/// 同名冲突与不可读条目跳过；路径穿越安全判定与 import_dropped_files_impl 同族。
+fn copy_path_into(
+    root: &Path,
+    src: &Path,
+    rel: &str,
+    used: &mut std::collections::HashSet<String>,
+    saved: &mut Vec<String>,
+    skipped: &mut usize,
+) -> Result<(), AppError> {
+    let meta = std::fs::metadata(src)?;
+    if meta.is_file() {
+        let rel_norm = rel.replace('\\', "/");
+        let segs: Vec<&str> = rel_norm.split('/').collect();
+        let safe = !rel_norm.is_empty()
+            && !segs.iter().any(|s| s.is_empty() || *s == "." || *s == "..")
+            && !rel_norm.starts_with('/');
+        if !safe || used.contains(&rel_norm) {
+            *skipped += 1;
+            return Ok(());
+        }
+        used.insert(rel_norm.clone());
+        let dest = root.join(&rel_norm);
+        if let Some(parent) = dest.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::copy(src, &dest)?;
+        saved.push(rel_norm);
+        Ok(())
+    } else if meta.is_dir() {
+        for entry in std::fs::read_dir(src)? {
+            let entry = entry?;
+            let child = entry.path();
+            let child_rel = if rel.is_empty() {
+                entry.file_name().to_string_lossy().into_owned()
+            } else {
+                format!("{}/{}", rel, entry.file_name().to_string_lossy())
+            };
+            copy_path_into(root, &child, &child_rel, used, saved, skipped)?;
+        }
+        Ok(())
+    } else {
+        *skipped += 1;
+        Ok(())
+    }
+}
+
+fn import_dropped_paths_impl(root: &Path, paths: &[String]) -> Result<(Vec<String>, usize), AppError> {
+    std::fs::create_dir_all(root)?;
+    let mut used = std::collections::HashSet::new();
+    let mut saved = vec![];
+    let mut skipped = 0usize;
+    for p in paths {
+        let src = std::path::PathBuf::from(p);
+        if !src.exists() {
+            skipped += 1;
+            continue;
+        }
+        let rel = src
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        copy_path_into(root, &src, &rel, &mut used, &mut saved, &mut skipped)?;
+    }
+    Ok((saved, skipped))
+}
+
 /// 拖入文件落盘核心逻辑：
 /// 保存全部安全文件（页面 + 页面引用的图片/CSS/JS 等资源），仅拒绝路径穿越；
 /// 返回 (已保存相对路径, 跳过数)。全量落盘以保证页面外链资源内嵌不缺失。
@@ -608,6 +706,42 @@ mod tests {
         }];
         assert!(import_dropped_files_impl(&root, &files).is_err());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_import_dropped_paths_impl() {
+        let root = std::env::temp_dir().join(format!("mb_import_paths_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let src = std::env::temp_dir().join(format!("mb_paths_src_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&src);
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("page1.html"), b"<html>P1</html>").unwrap();
+        std::fs::write(src.join("logo.png"), b"PNG").unwrap();
+        std::fs::create_dir_all(src.join("sub")).unwrap();
+        std::fs::write(src.join("sub/page2.htm"), b"<html>P2</html>").unwrap();
+
+        // 两文件 + 一目录（递归展开保留相对结构）+ 一不存在路径（跳过）
+        let paths = vec![
+            src.join("page1.html").to_string_lossy().into_owned(),
+            src.join("logo.png").to_string_lossy().into_owned(),
+            src.join("sub").to_string_lossy().into_owned(),
+            "/nonexistent/ghost.html".into(),
+        ];
+        let (saved, skipped) = import_dropped_paths_impl(&root, &paths).unwrap();
+        assert_eq!(
+            saved,
+            vec![
+                "page1.html".to_string(),
+                "logo.png".to_string(),
+                "sub/page2.htm".to_string(),
+            ]
+        );
+        assert_eq!(skipped, 1);
+        assert_eq!(std::fs::read(root.join("page1.html")).unwrap(), b"<html>P1</html>");
+        assert_eq!(std::fs::read(root.join("logo.png")).unwrap(), b"PNG");
+        assert_eq!(std::fs::read(root.join("sub/page2.htm")).unwrap(), b"<html>P2</html>");
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&src);
     }
 
     #[test]

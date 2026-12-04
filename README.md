@@ -1,8 +1,10 @@
 # Yonghe — Web Page / User Manual Synthesizer
 
+[English](README.md) | [中文](README.zh.md)
+
 Synthesizes web pages, images, documents, and other files — 23 formats in total — into a single structured, hierarchically navigable HTML manual.
 All resources (images, styles, scripts) are fully embedded; both phones and PCs can read it completely offline through the browser they already have.
-Supports 13 interface languages; currently Windows only, Linux planned. Built on Tauri v2 + Rust, MIT licensed.
+Supports 13 interface languages; available for Windows and Linux. Built on Tauri v2 + Rust, MIT licensed.
 
 ![interface.png](README-resource/interface.png)
 
@@ -12,9 +14,9 @@ Supports 13 interface languages; currently Windows only, Linux planned. Built on
 
 
 
-- Version: `0.8.8`
+- Version: `0.9.0`
 - License: MIT (see `LICENSE`)
-- First public tag: `v0.8.8`
+- First public tag: `v0.9.0`
 - Repository URL: [YongHe-Web-User-Manual-Bundler-](https://github.com/liyonghe-liyonghe/YongHe-Web-User-Manual-Bundler-)
 
 ## Features
@@ -33,7 +35,9 @@ Supports 13 interface languages; currently Windows only, Linux planned. Built on
 
 ## Running
 
-Option 1: Download the executable from the Release attachments and run it directly (portable build, no installation required).
+Option 1 (Windows): Download the executable from the Release attachments and run it directly (portable build, no installation required).
+
+Option 1 (Linux): Download the AppImage from the Release attachments, make it executable (`chmod +x YongHe-Web-User-Manual-Bundler-v0.9.0-linux-x86_64.AppImage`) and run it; if your distribution lacks FUSE, install `libfuse2` or run it with `APPIMAGE_EXTRACT_AND_RUN=1`. A .deb package is also provided for Debian-family systems (`sudo apt install ./YongHe-Web-User-Manual-Bundler-v0.9.0-amd64.deb`).
 
 Option 2: Build from source and run (see the next section).
 

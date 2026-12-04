@@ -1531,6 +1531,34 @@ function setupOsDragDrop() {
       showToast(t('toast.importFail', { err: err.message || err }), 'error');
     }
   });
+
+  // Linux（WebKitGTK）侧：平台合并件 dragDropEnabled: true → tauri/wry 接管 GTK 拖放，
+  // 内核默认「拖入即导航」被抑制，HTML5 drop 不触发；改由 tauri://drag-drop 事件
+  // 携带拖入绝对路径列表，直接走 Rust import_dropped_paths 落盘 → addInputDir。
+  // Windows（WebView2）下该事件不触发（dragDropEnabled: false·HTML5 流承载），零影响。
+  if (tauriAvailable && __TAURI__.event && typeof __TAURI__.event.listen === 'function') {
+    __TAURI__.event.listen('tauri://drag-drop', async (e) => {
+      const p = e.payload || {};
+      if (p.type && p.type !== 'drop') return; // enter/over 忽略，只接 drop
+      const paths = Array.isArray(p.paths) ? p.paths : [];
+      if (!paths.length || State.draggedItem) return; // 内部拖拽互斥
+      try {
+        const result = await invoke('import_dropped_paths', { paths: paths.map(String) });
+        if (!result) {
+          showToast(t('toast.mockBundle'), 'warn');
+          return;
+        }
+        LogPanel.add('INFO', '前端', t('log.importDone', { count: result.saved.length, dir: result.dir }));
+        if (result.skipped > 0) {
+          LogPanel.add('WARN', '前端', t('log.importSkipped', { count: result.skipped }));
+        }
+        await addInputDir(result.dir);
+      } catch (err) {
+        LogPanel.add('ERROR', '前端', t('log.osDropFail', { path: '(导入)', err }));
+        showToast(t('toast.importFail', { err: err.message || err }), 'error');
+      }
+    });
+  }
 }
 
 // ========== 启动 ==========
